@@ -1,0 +1,288 @@
+<!-- Bootstrap 5 CDN -->
+<head>
+  <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f7fa;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            padding: 20px 40px;
+        }
+        h1, h2 {
+            text-align: center;
+            color: #333;
+        }
+        .form-section {
+            margin-bottom: 30px;
+        }
+        label {
+            display: block;
+            margin: 10px 0 5px;
+            font-weight: bold;
+        }
+        input[type="file"], input[type="text"], input[type="range"] {
+            width: 100%;
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        input[type="submit"] {
+            margin-top: 20px;
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        input[type="submit"]:hover {
+            background: #0056b3;
+        }
+        .result-box {
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            background: #f0f8ff;
+        }
+        .recommendation {
+            margin-top: 20px;
+            padding: 15px;
+            background: #eafaf1;
+            border-left: 6px solid #28a745;
+            border-radius: 8px;
+        }
+        .gauge_chart {
+            margin-top: 20px;
+            padding: 15px;
+            background: #eafaf1;
+            border-left: 6px solid #28a745;
+            border-radius: 8px;
+            /* max-width: 800px;
+            max-height: 800px; */
+            display:inline-block;
+            text-align:center; 
+            float:center;
+        }
+        .history {
+            margin-top: 30px;
+        }
+        .history table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .history th, .history td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+        #preview {
+            max-width: 200px;
+            margin-top: 10px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+    </style>
+
+</head>
+<body>
+    {% include "base.html" %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+<div class="container mt-5">
+  <div class="card shadow-lg rounded-4">
+    <div class="card-header bg-success text-white text-center rounded-top-4">
+      <h3>Prediction Result</h3>
+    </div>
+    <div class="card-body text-center">
+      <!-- {% if predicted_risk %}
+        <h4 class="mb-3">Your Predicted Hair Loss Risk Level is:</h4>
+        <span class="badge 
+          {% if predicted_risk == 'High' %}
+            bg-danger
+          {% elif predicted_risk == 'Medium' %}
+            bg-warning text-dark
+          {% else %}
+            bg-success
+          {% endif %}
+          fs-4 px-4 py-2 rounded-pill">
+          {{ predicted_risk }}
+        </span>
+      {% else %}
+        <div class="alert alert-danger mt-3">No prediction available. Please submit the form first.</div>
+      {% endif %} -->
+
+      {% if predicted_risk %}
+        <!-- Prediction Results -->
+        <div class="result-box">
+            <h2>Prediction Result</h2>
+            <p><b>Predicted Risk:</b> {{ predicted_risk }}</p>
+
+            <!-- Gauge Chart -->
+            <div class="gauge_chart">
+                <h2>Risk History</h2>
+              <canvas id="riskGauge" width="500" height="350"></canvas>
+            </div>
+
+            <!-- Explanation -->
+            <div class="recommendation">
+                <h3>Why this result?</h3>
+                <p>{{ explanation }}</p>
+            </div>
+
+            <!-- Recommendations -->
+            <div class="recommendation">
+                <h3>Personalized Recommendations</h3>
+               
+                        <p>{{ recommendations }}<p>
+                   
+            </div>
+
+            <!-- Download Report -->
+            <div class="recommendation">
+                <a href="{% url 'download_report' %}" target="_blank">📄 Download Full Report (PDF)</a>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Prediction History -->
+        {% if history %}
+        <div class="history">
+            <h2>Your Prediction History</h2>
+            <table>
+                <tr>
+                    <th>Date</th>
+                    <th>Risk Level</th>
+                    <th>Sebum</th>
+                    <th>pH</th>
+                    <th>Hydration</th>
+                    <th>Microbial Index</th>
+                </tr>
+                {% for record in history %}
+                <tr>
+                    <td>{{ record.date }}</td>
+                    <td>{{ record.risk }}</td>
+                    <td>{{ record.sebum }}</td>
+                    <td>{{ record.pH }}</td>
+                    <td>{{ record.hydration }}</td>
+                    <td>{{ record.microbial_index }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+        {% endif %}
+
+      <div class="mt-4">
+        <a href="{% url 'predict' %}" class="btn btn-primary rounded-pill px-4">Predict Again</a>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+//    "{% if predicted_risk %}"
+        // Chart.js Gauge-like visualization
+        const dates = {{ dates|safe }};
+        const risks = {{ risks|safe }};
+        const ctx = document.getElementById('riskGauge').getContext('2d');
+
+       new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: dates,
+                datasets: [{
+                    label: 'Risk Level',
+                    data: risks,
+                    borderColor: 'blue',
+                    backgroundColor: 'lightblue',
+                    fill: false,
+                    tension: 0.2
+                }]
+            },
+            options: {
+                scales: {
+                    x: {
+                        title: { display: true, text: 'Date' }
+                    },
+                    y: {
+                    min: 0,
+                    max: 2,
+                    ticks: {
+                        stepSize: 1,
+                        callback: function(value) {
+                            const labels = ["Low", "Medium", "High"];
+                            return labels[value];
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Risk Level'
+                    }
+                },
+                    // y: {
+                    //     title: { display: true, text: 'Risk Level' },
+                    //     beginAtZero: true,
+                    //     ticks: {
+                    //         stepSize: 1,
+                    //         callback: function(value) {
+                    //             // convert numeric back to text for display
+                    //             const labels = ["Low", "Medium", "High"];
+                    //             return labels[value] || value;
+                    //         }
+                    //     }
+                    // }
+                }
+            }
+        });
+  </script>
+
+            <!-- // data: {
+            //     labels: "{{ dates|safe }}",
+            //     datasets: [{
+            //     label: 'Predicted Risk',
+            //     data: "{{ risks|safe }}",
+            //     borderColor: 'rgba(75, 192, 192, 1)',
+            //     backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            //     fill: true,
+            //     tension: 0.3
+            //     }]
+            // },
+            // options: {
+            //     responsive: true,
+            //     plugins: {
+            //     legend: { position: 'top' },
+            //     },
+            //     scales: {
+            //     y: {
+            //         beginAtZero: true
+            //     }
+            //     }
+            // }
+            // });
+                // const riskLevel = "{{ predicted_risk }}";
+        // let riskValue = riskLevel === "Low" ? 1 : (riskLevel === "Medium" ? 2 : 3);
+
+        // new Chart(ctx, {
+        //     type: 'bar',
+        //     data: {
+        //         labels: ["Low", "Medium", "High"],
+        //         datasets: [{
+        //             data: [riskValue === 1 ? 1 : 0, riskValue === 2 ? 1 : 0, riskValue === 3 ? 1 : 0],
+        //             backgroundColor: ["green", "orange", "red"]
+        //         }]
+        //     },
+        //     options: {
+        //         plugins: { legend: { display: false } },
+        //         scales: { y: { display: false }, x: { grid: { display: false } } }
+        //     }
+        // }); -->
+        <!-- "{% endif %}" -->
+<!-- </script> -->
+</body>
